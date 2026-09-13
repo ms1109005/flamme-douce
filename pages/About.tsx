@@ -3,7 +3,7 @@ import React from 'react';
 
 const About: React.FC = () => {
   return (
-    <div className="bg-[#fbfbf9] min-h-screen pt-32 pb-20">
+    <div className="bg-[#fbfbf9] min-h-screen pt-44 pb-20">
       <div className="max-w-7xl mx-auto px-6">
 
         {/* Story Intro */}

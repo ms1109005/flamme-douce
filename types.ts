@@ -44,7 +44,10 @@ export interface CartItem extends Product {
 
 export interface Order {
   id: string;
+  /** Display date, e.g. "12 oct. 2025". */
   date: string;
+  /** ISO timestamp. Charts need a real date, not the formatted one. */
+  placedAt?: string;
   total: number;
   quantity: number;
   status: OrderStatus;

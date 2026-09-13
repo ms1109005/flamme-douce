@@ -2,6 +2,8 @@
 import React, { useState, createContext, useContext, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { User, Company, Product, CartItem, Order, OrderStatus } from './types';
+import { buildDemoOrders } from './data/demoOrders';
+import { ScrollProgress } from './components/Motion';
 
 // --- Components ---
 import Header from './components/Header';
@@ -21,8 +23,10 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <a href="#contenu" className="skip-link">Aller au contenu</a>
+      <ScrollProgress />
       {!isAuthPage && <Header />}
-      <main className="flex-grow">
+      <main id="contenu" className="flex-grow">
         {children}
       </main>
       {!isAuthPage && <Footer />}
@@ -63,6 +67,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('flamme_douce_user');
@@ -76,10 +81,7 @@ const App: React.FC = () => {
 
   const [orders, setOrders] = useState<Order[]>(() => {
     const saved = localStorage.getItem('flamme_douce_orders');
-    return saved ? JSON.parse(saved) : [
-      { id: 'FD-2024-4892', date: '12 Oct 2023', total: 452.40, quantity: 24, status: OrderStatus.DELIVERED, estimatedDelivery: '15 Oct 2023', items: [], trackingNumber: 'BE-TRK-772819' },
-      { id: 'FD-2024-5012', date: '05 Nov 2023', total: 1240.00, quantity: 60, status: OrderStatus.SHIPPED, estimatedDelivery: '10 Nov 2023', items: [], trackingNumber: 'BE-TRK-990123' },
-    ];
+    return saved ? JSON.parse(saved) : buildDemoOrders();
   });
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -165,11 +167,12 @@ const App: React.FC = () => {
 
     const newOrder: Order = {
       id: `FD-${now.getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      date: now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
+      date: now.toLocaleDateString('fr-BE', { day: '2-digit', month: 'short', year: 'numeric' }),
+      placedAt: now.toISOString(),
       total,
       quantity,
       status: OrderStatus.IN_PROGRESS,
-      estimatedDelivery: delivery.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
+      estimatedDelivery: delivery.toLocaleDateString('fr-BE', { day: '2-digit', month: 'short', year: 'numeric' }),
       items: [...cart],
       trackingNumber: `BE-TRK-${Math.floor(100000 + Math.random() * 899999)}`
     };

@@ -2,8 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
-import { Order, OrderStatus } from '../types';
-import { jsPDF } from 'jspdf';
+import { Order, OrderStatus, Product } from '../types';
+import DashboardOverview from '../components/DashboardOverview';
 import {
   Package,
   User as UserIcon,
@@ -31,12 +31,21 @@ import {
 } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
-  const { user, logout, updateProfile, orders } = useAuth();
+  const { user, logout, updateProfile, orders, addToCart } = useAuth();
+  const [reordered, setReordered] = useState<string | null>(null);
+
+  /* Confirms in place rather than through a toast the reader may not see. */
+  const handleReorder = (product: Product) => {
+    addToCart(product, 6);
+    setReordered(product.id);
+    window.setTimeout(() => setReordered(null), 2000);
+  };
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'profile'>('overview');
   const [profileData, setProfileData] = useState(user?.company);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [invoiceLoading, setInvoiceLoading] = useState<string | null>(null);
 
   if (!user || !profileData) return null;
 
@@ -49,7 +58,17 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleDownloadInvoice = (order: Order) => {
+  const handleDownloadInvoice = async (order: Order) => {
+    setInvoiceLoading(order.id);
+    try {
+      await generateInvoice(order);
+    } finally {
+      setInvoiceLoading(null);
+    }
+  };
+
+  const generateInvoice = async (order: Order) => {
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
 
     // Brand Header
@@ -164,7 +183,7 @@ const Dashboard: React.FC = () => {
   }, [orders]);
 
   return (
-    <div className="bg-[#fbfbf9] min-h-screen pt-24 md:pt-32 pb-24 selection:bg-[#c29d59]/30">
+    <div className="bg-[#fbfbf9] min-h-screen pt-32 md:pt-44 pb-24 selection:bg-[#c29d59]/30">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12">
 
         {/* HEADER */}
@@ -242,61 +261,16 @@ const Dashboard: React.FC = () => {
           <div className="lg:col-span-9 space-y-8 md:space-y-12 animate-fade-up">
 
             {activeTab === 'overview' && (
-              <>
-                {/* KPI CARDS - Scroll on mobile */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 md:gap-8">
-                  {[
-                    { label: 'Lots', value: stats.count, icon: <Package className="w-4 h-4" /> },
-                    { label: 'Unités', value: stats.units, icon: <Box className="w-4 h-4" /> },
-                    { label: 'Total HT', value: `${stats.spent.toFixed(0)} €`, icon: <CreditCard className="w-4 h-4" /> },
-                  ].map((stat, i) => (
-                    <div key={i} className="bg-white p-8 md:p-10 rounded-3xl shadow-sm border border-stone-100 hover:shadow-lg transition-all">
-                      <div className="w-10 h-10 rounded-xl bg-stone-50 flex items-center justify-center text-[#c29d59] mb-6">
-                        {stat.icon}
-                      </div>
-                      <div className="text-3xl md:text-4xl font-serif font-bold text-stone-900 mb-1">{stat.value}</div>
-                      <div className="text-[9px] font-bold text-stone-400 uppercase tracking-widest">{stat.label}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* ACTIVITY */}
-                <div className="bg-white rounded-[2rem] md:rounded-[3rem] p-6 sm:p-10 lg:p-14 shadow-sm border border-stone-100">
-                  <div className="flex justify-between items-center mb-8 md:mb-10">
-                    <h3 className="text-xl md:text-2xl font-serif font-bold text-stone-900">Flux Logistiques</h3>
-                    <button onClick={() => setActiveTab('orders')} className="text-[8px] md:text-[10px] font-bold uppercase tracking-widest text-[#c29d59]">Voir tout</button>
-                  </div>
-                  <div className="space-y-4">
-                    {orders.slice(0, 4).map((order) => (
-                      <div
-                        key={order.id}
-                        onClick={() => setSelectedOrder(order)}
-                        className="flex flex-col sm:flex-row items-start sm:items-center gap-4 md:gap-6 p-5 md:p-6 border border-stone-50 rounded-2xl hover:bg-stone-50/50 cursor-pointer transition-all"
-                      >
-                        <div className="w-10 h-10 bg-white rounded-lg border border-stone-100 flex items-center justify-center text-[#c29d59] shadow-sm">
-                          <Truck className="w-5 h-5" />
-                        </div>
-                        <div className="flex-grow grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
-                          <div className="flex flex-col">
-                            <span className="text-[7px] font-bold text-stone-300 uppercase tracking-widest">Réf.</span>
-                            <span className="text-[10px] md:text-xs font-bold text-stone-900">{order.id}</span>
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-[7px] font-bold text-stone-300 uppercase tracking-widest">Arrivée</span>
-                            <span className="text-[10px] md:text-xs font-medium text-stone-600">{order.estimatedDelivery}</span>
-                          </div>
-                          <div className="flex items-center">
-                            <span className={`px-3 py-1 rounded-full text-[7px] md:text-[8px] font-bold uppercase tracking-widest ${getStatusColor(order.status)}`}>
-                              {order.status}
-                            </span>
-                          </div>
-                        </div>
-                        <ChevronRight className="hidden sm:block w-4 h-4 text-stone-200" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
+              <DashboardOverview
+                companyName={user.company.name}
+                managerName={user.company.managerName}
+                orders={orders}
+                reordered={reordered}
+                onReorder={handleReorder}
+                onOpenOrder={setSelectedOrder}
+                onSeeAll={() => setActiveTab('orders')}
+                onBrowse={() => navigate('/products')}
+              />
             )}
 
             {activeTab === 'orders' && (
@@ -343,7 +317,14 @@ const Dashboard: React.FC = () => {
                           <div className="bg-stone-50/80 rounded-2xl p-6 border border-stone-100 flex flex-col md:flex-row justify-between items-center gap-6">
                             <div className="text-[10px] text-stone-400 font-medium">Colisage détaillé disponible sur demande.</div>
                             <div className="flex gap-4">
-                              <button onClick={() => handleDownloadInvoice(order)} className="flex items-center gap-2 text-[9px] font-bold text-[#c29d59] uppercase tracking-widest"><Download className="w-3 h-3" /> Facture PDF</button>
+                              <button
+                                onClick={() => handleDownloadInvoice(order)}
+                                disabled={invoiceLoading === order.id}
+                                className="flex items-center gap-2 text-[9px] font-bold text-[#c29d59] uppercase tracking-widest hover:text-stone-900 transition-colors disabled:opacity-50"
+                              >
+                                <Download className="w-3 h-3" />
+                                {invoiceLoading === order.id ? 'Génération…' : 'Facture PDF'}
+                              </button>
                             </div>
                           </div>
                         </div>

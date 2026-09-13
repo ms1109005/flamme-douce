@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Moved out of the inline <style> in index.html when the Tailwind CDN was
+   replaced by a real build. */
+:root {
+    --accent-gold: #c29d59;
+    --soft-cream: #fbfbf9;
+    --deep-stone: #1c1917;
+}
+
+html, body {
+    overflow-x: hidden;
+    width: 100%;
+    position: relative;
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--soft-cream);
+    color: var(--deep-stone);
+}
+
+h1, h2, h3, .font-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+}
+
+::selection { background: var(--accent-gold); color: white; }
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 0px; background: transparent; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Navigation underline */
+.nav-link-underline {
+    position: relative;
+    padding-bottom: 2px;
+}
+.nav-link-underline::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 1px;
+    bottom: 0;
+    left: 50%;
+    background-color: var(--accent-gold);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateX(-50%);
+}
+.nav-link-underline:hover::after { width: 100%; }
+.nav-link-active::after { width: 100%; }
+
+.glass-header {
+    background: rgba(251, 251, 249, 0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+/* `both`, not `forwards`: a delayed element was visible at full opacity
+   during its delay and then jumped. */
+.animate-fade-up { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+.hover-reveal {
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Fluid typography for the mobile hero */
+.fluid-h1 {
+    font-size: clamp(2.5rem, 10vw, 8rem);
+}
+
+/* Slow push-in on the hero image. The markup referenced `animate-entrance`,
+   which was never defined, so the shot was static. */
+@keyframes heroZoom {
+    from { transform: scale(1.06); }
+    to   { transform: scale(1); }
+}
+.animate-hero-zoom {
+    animation: heroZoom 14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Keyboard focus. The site had no focus styles at all. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+}
+
+/* Skip link, revealed only when focused. */
+.skip-link {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 200;
+    transform: translateY(-160%);
+    transition: transform 0.2s ease;
+    background: var(--deep-stone);
+    color: var(--soft-cream);
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.25rem;
+    font-weight: 600;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+.skip-link:focus-visible {
+    transform: translateY(0);
+}
+
+/* Locks the page behind the mobile menu and the cart panel. */
+body.overlay-open {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
